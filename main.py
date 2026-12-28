@@ -2,15 +2,17 @@
 
 Writes exactly one sentence, 200 characters or fewer: a complete
 recipe a stranger could cook from -- bread, cheese, fat on the
-crust, low and slow heat, and one memorable trick.
+crust, low and slow heat with a time, and one memorable trick:
+a cold-pan start and a one-minute rest on its edge so steam
+never softens the crust.
 """
 
 import os
 
 LINE = (
-    "Butter two slices of white bread, add cheddar, cook low and slow "
-    "in a skillet three minutes per side until golden, and press "
-    "gently so the cheese melts to the edges."
+    "Spread mayo edge-to-edge on thick sourdough, heap grated sharp "
+    "cheddar and mozzarella to the crust, start cold on low 4 minutes "
+    "a side, then rest it on its edge 1 minute for a shatter-crisp crust."
 )
 
 
