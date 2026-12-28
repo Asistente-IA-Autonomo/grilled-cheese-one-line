@@ -1,43 +1,58 @@
-"""One-Line Recipe for the Perfect Grilled Cheese Sandwich.
+"""A miniature sandwich program: build one sentence, guard it, save it."""
 
-Writes exactly one sentence, 200 characters or fewer: a complete
-recipe a stranger could cook from -- bread, cheese, fat on the
-crust, low and slow heat with a time, and one memorable trick:
-a cold-pan start and a one-minute rest on its edge so steam
-never softens the crust.
-"""
+from pathlib import Path
+from sys import stdout as terminal
 
-import os
 
-LINE = (
-    "Spread mayo edge-to-edge on thick sourdough, heap grated sharp "
-    "cheddar and mozzarella to the crust, start cold on low 4 minutes "
-    "a side, then rest it on its edge 1 minute for a shatter-crisp crust."
+PIECES_IN_ORDER = (
+    "Spread mayo edge-to-edge on thick sourdough, ",
+    "heap grated sharp cheddar and mozzarella to the crust, ",
+    "start cold on low 4 minutes a side, ",
+    "then rest it on its edge 1 minute for a shatter-crisp crust.",
 )
 
+SHARED_DIRECTORY = Path("/output")
+LOCAL_FALLBACK = Path("entry.txt")
+MAXIMUM_CHARACTERS = 200
 
-def main() -> None:
-    # Guard the bounty constraints: one sentence, at most 200 characters.
-    assert 1 <= len(LINE) <= 200, f"line is {len(LINE)} chars, limit is 200"
-    assert "\n" not in LINE and "\r" not in LINE
-    assert LINE == LINE.strip(), "line must not have surrounding whitespace"
-    assert LINE.endswith(".") and LINE.count(".") == 1
 
-    output_path = "/output/entry.txt"
+def recipe_sentence() -> str:
+    """Join the ordered pieces without trimming their intentional spacing."""
+    return "".join(PIECES_IN_ORDER)
+
+
+def check_sentence_limits(text: str) -> None:
+    """Stop early if the text is oversized, multiline, or not one sentence."""
+    if len(text) > MAXIMUM_CHARACTERS:
+        raise ValueError(f"sentence length {len(text)} exceeds the ceiling")
+    if text != text.strip():
+        raise ValueError("sentence must not carry padding at either end")
+    terminal_marks = sum(text.count(symbol) for symbol in ".!?")
+    if terminal_marks != 1 or text[-1] != ".":
+        raise ValueError("expected a single sentence ending in a full stop")
+    if any(break_char in text for break_char in "\r\n"):
+        raise ValueError("sentence must not contain a line break")
+
+
+def pick_output_path() -> Path:
+    """Use /output when writable; otherwise fall back to a local entry file."""
     try:
-        os.makedirs(os.path.dirname(output_path), exist_ok=True)
-        with open(output_path, "w", encoding="utf-8") as fh:
-            fh.write(LINE + "\n")
+        SHARED_DIRECTORY.mkdir(parents=True, exist_ok=True)
+        marker = SHARED_DIRECTORY / ".write-probe-grilled-cheese"
+        marker.write_text("ready", encoding="utf-8")
+        marker.unlink()
     except OSError:
-        # Fallback for local runs where /output is not writable: write
-        # next to this script, not the caller's working directory.
-        fallback_path = os.path.join(
-            os.path.dirname(os.path.abspath(__file__)), "entry.txt"
-        )
-        with open(fallback_path, "w", encoding="utf-8") as fh:
-            fh.write(LINE + "\n")
-    print(LINE)
+        return LOCAL_FALLBACK
+    return SHARED_DIRECTORY / "entry.txt"
 
 
-if __name__ == "__main__":
-    main()
+def run_entry() -> int:
+    """Validate the sentence, write its only line, and print that line too."""
+    sentence = recipe_sentence()
+    check_sentence_limits(sentence)
+    pick_output_path().write_text(f"{sentence}\n", encoding="utf-8")
+    terminal.write(f"{sentence}\n")
+    return 0
+
+
+raise SystemExit(run_entry()) if __name__ == "__main__" else None
